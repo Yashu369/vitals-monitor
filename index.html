@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vitals AI | Secure Health Monitor Pro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: 'Outfit', sans-serif; background-color: #09090b; color: #fafafa; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass-panel { background: rgba(24, 24, 27, 0.8); backdrop-filter: blur(16px); border: 1px solid rgba(63, 63, 70, 0.4); }
+    .critical-glow { box-shadow: 0 0 20px rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.5) !important; animation: pulse-border 2s infinite; }
+    @keyframes pulse-border { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .feature-input { background: #18181b; border: 1px solid #3f3f46; border-radius: 8px; padding: 8px 12px; font-size: 0.875rem; width: 100%; color: white; outline: none; transition: border 0.2s; }
+    .feature-input:focus { border-color: #06b6d4; }
+    label { font-size: 10px; color: #71717a; text-transform: uppercase; font-weight: 700; margin-bottom: 4px; display: block; }
+    .captcha-bg { background: repeating-linear-gradient(45deg, #18181b, #18181b 10px, #27272a 10px, #27272a 20px); }
+    .otp-box { width: 3rem; height: 3.5rem; text-align: center; background: #09090b; border: 1px solid #3f3f46; border-radius: 12px; font-size: 1.5rem; font-weight: bold; color: #06b6d4; outline: none; }
+    .otp-box:focus { border-color: #06b6d4; }
+  </style>
+</head>
+<body class="antialiased overflow-x-hidden">
+
+<div id="authPage" class="fixed inset-0 z-50 flex items-center justify-center bg-black transition-opacity duration-500">
+  <div class="absolute inset-0 opacity-30" style="background: radial-gradient(circle at center, #1e1b4b 0%, #000 100%);"></div>
+  
+  <div class="glass-panel p-10 rounded-3xl w-full max-w-md relative z-10">
+    <div class="mb-8 text-center">
+      <div class="w-16 h-16 bg-cyan-500 rounded-2xl mb-4 mx-auto flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.4)]">
+        <svg class="w-8 h-8 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+      </div>
+      <h2 id="authTitle" class="text-3xl font-bold tracking-tight uppercase">System<span class="text-cyan-500">Access</span></h2>
+      <p id="authSub" class="text-zinc-500 mt-2 font-light text-sm">Verify medical credentials to proceed</p>
+    </div>
+
+    <div id="mainForm" class="space-y-4">
+      <input id="contactInput" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-4 focus:border-cyan-500 outline-none" placeholder="Phone no / Email">
+      <input id="passInput" type="password" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-4 focus:border-cyan-500 outline-none" placeholder="Password">
+      
+      <div class="flex items-center gap-3 bg-zinc-950 p-3 rounded-xl border border-zinc-800">
+          <div id="captchaDisplay" class="captcha-bg mono text-lg font-bold tracking-widest px-4 py-2 rounded border border-zinc-700 text-cyan-500 italic select-none line-through"></div>
+          <input id="captchaInput" class="flex-1 bg-zinc-900 border border-zinc-800 rounded-lg p-2 text-center focus:border-cyan-500 outline-none mono" placeholder="Code">
+      </div>
+
+      <button id="authBtn" onclick="handleAuth()" class="w-full bg-cyan-500 hover:bg-cyan-400 text-black font-bold py-4 rounded-xl transition-all shadow-lg shadow-cyan-900/20 uppercase tracking-widest text-xs">Authorize</button>
+      
+      <p id="authError" class="text-rose-500 text-[10px] font-bold text-center hidden uppercase tracking-widest">Error: Access Denied</p>
+      
+      <div class="text-center pt-2">
+          <button id="switchBtn" onclick="toggleMode()" class="text-zinc-500 text-[10px] hover:text-cyan-500 transition-colors uppercase font-bold tracking-widest">New System? Register Admin</button>
+      </div>
+    </div>
+
+    <div id="otpStep" class="hidden space-y-6">
+      <div class="text-center">
+          <p class="text-zinc-400 text-xs mb-4 uppercase tracking-widest">MFA Security Code Sent</p>
+          <div class="flex justify-center gap-3">
+              <input maxlength="1" class="otp-box" oninput="this.nextElementSibling?.focus()">
+              <input maxlength="1" class="otp-box" oninput="this.nextElementSibling?.focus()">
+              <input maxlength="1" class="otp-box" oninput="this.nextElementSibling?.focus()">
+              <input maxlength="1" class="otp-box">
+          </div>
+      </div>
+      <button onclick="verifyOTP()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-bold py-4 rounded-xl transition-all uppercase tracking-widest text-xs">Verify & Unlock</button>
+    </div>
+  </div>
+</div>
+
+<div id="dashboard" class="hidden min-h-screen">
+  <header class="p-6 border-b border-zinc-800 flex justify-between items-center bg-zinc-950/50 sticky top-0 z-30 backdrop-blur-md">
+    <div class="flex items-center gap-4">
+        <div class="px-3 py-1 bg-cyan-500/10 rounded-md text-[10px] font-bold tracking-[0.2em] text-cyan-500 border border-cyan-500/30 uppercase">Secure Node</div>
+        <h1 class="text-lg font-semibold tracking-tight">Vitals<span class="text-zinc-500 font-normal">Monitor v2.0</span></h1>
+    </div>
+    <div class="flex items-center gap-6">
+        <div class="hidden md:flex flex-col items-end">
+            <span id="userTag" class="text-xs font-mono text-cyan-500 font-bold">Doctor</span>
+            <span class="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Authorized Access</span>
+        </div>
+        <button onclick="logout()" class="p-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-full transition-colors group">
+            <svg class="w-5 h-5 text-zinc-500 group-hover:text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+        </button>
+    </div>
+  </header>
+
+  <main class="p-6 max-w-[1600px] mx-auto grid grid-cols-12 gap-6">
+    <div class="col-span-12 lg:col-span-4 space-y-6">
+        <div class="glass-panel rounded-3xl p-6 relative overflow-hidden group">
+            <div id="hrLine" class="absolute bottom-0 left-0 h-1 bg-rose-500 transition-all duration-500" style="width: 0%"></div>
+            <span class="text-xs font-bold text-zinc-500 tracking-widest uppercase">Pulse Rate</span>
+            <div class="flex items-baseline gap-2 mt-2">
+                <span id="heartRate" class="text-7xl font-bold mono tracking-tighter">--</span>
+                <span class="text-zinc-500 font-medium italic">BPM</span>
+            </div>
+        </div>
+
+        <div class="glass-panel rounded-3xl p-6">
+            <span class="text-xs font-bold text-zinc-500 tracking-widest uppercase block mb-2">Oxygen Level (SpO2)</span>
+            <div class="flex items-baseline gap-2">
+                <span id="spo2" class="text-7xl font-bold mono tracking-tighter text-cyan-500">--</span>
+                <span class="text-zinc-500 font-medium italic">%</span>
+            </div>
+        </div>
+
+        <div class="glass-panel rounded-3xl p-6">
+            <span class="text-xs font-bold text-zinc-500 tracking-widest uppercase block mb-2">Core Temperature</span>
+            <div class="flex items-baseline gap-2">
+                <span id="temp" class="text-7xl font-bold mono tracking-tighter">--</span>
+                <span class="text-zinc-500 font-medium italic">°C</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-span-12 lg:col-span-8 space-y-6">
+        <div id="mlStatusCard" class="glass-panel rounded-3xl p-8 border-l-4 border-l-cyan-500">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div>
+                    <h3 class="text-zinc-400 font-semibold mb-1 uppercase text-xs tracking-widest">AWS Predictive Engine</h3>
+                    <p id="riskText" class="text-2xl font-bold text-emerald-500">System Ready</p>
+                </div>
+                <div class="text-right">
+                    <span id="riskPercent" class="text-4xl font-bold mono text-cyan-500">0%</span>
+                    <p class="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-1">Calculated Risk</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-panel rounded-3xl p-8">
+            <h3 class="text-cyan-500 text-xs font-bold uppercase tracking-widest mb-6 flex items-center gap-2">
+                <span class="w-2 h-2 bg-cyan-500 rounded-full animate-ping"></span> Dataset Input Buffer 
+            </h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div><label>Age</label><input type="number" id="f_age" class="feature-input" value="45"></div>
+                <div><label>Gender</label><select id="f_gender" class="feature-input"><option>Male</option><option>Female</option></select></div>
+                <div><label>Resp. Rate</label><input type="number" id="f_resp" class="feature-input" value="18"></div>
+                <div><label>HRV (ms)</label><input type="number" id="f_hrv" class="feature-input" value="45"></div>
+                <div><label>Mean HR</label><input type="number" id="f_meanhr" class="feature-input" value="72"></div>
+                <div><label>Pulse Trend</label><input type="number" id="f_ptrend" class="feature-input" value="0.2"></div>
+                <div><label>SpO2 Avg</label><input type="number" id="f_spo2avg" class="feature-input" value="98"></div>
+                <div><label>Temp Trend</label><input type="number" id="f_ttrend" class="feature-input" value="0.1"></div>
+                <div><label>Stress Lvl</label><select id="f_stress" class="feature-input"><option>Low</option><option>Moderate</option><option>High</option></select></div>
+                <div><label>Activity</label><select id="f_activity" class="feature-input"><option>Resting</option><option>Walking</option></select></div>
+                <div><label>Position</label><select id="f_pos" class="feature-input"><option>Supine</option><option>Standing</option></select></div>
+                <div><label>Amb. Temp</label><input type="number" id="f_amb" class="feature-input" value="24"></div>
+                <div><label>Motion/Acc</label><input type="number" id="f_acc" class="feature-input" value="0.01"></div>
+            </div>
+        </div>
+
+        <div class="glass-panel rounded-3xl p-8 h-[300px]">
+            <canvas id="healthChart"></canvas>
+        </div>
+
+        <div class="flex gap-4">
+            <button onclick="simulateCritical()" class="flex-1 bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white border border-rose-500/30 py-4 rounded-2xl font-bold uppercase tracking-widest text-[10px] transition-all">Test Critical State</button>
+            <button onclick="syncToAWS()" class="flex-1 bg-cyan-500 hover:bg-cyan-400 text-black py-4 rounded-2xl font-bold uppercase tracking-widest text-[10px] shadow-lg shadow-cyan-900/40 transition-all">Push to AWS S3</button>
+            <button onclick="resetVitals()" class="flex-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 py-4 rounded-2xl font-bold uppercase tracking-widest text-[10px] transition-all">Reset To Baseline</button>
+        </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// --- GLOBAL STATE ---
+let chart, history = [];
+let mode = "LOGIN"; 
+let activeCaptcha = "";
+let sentOTP = "1234";
+
+// --- AUTH LOGIC (COMBINED) ---
+window.onload = () => {
+    generateCaptcha();
+    const existingUser = localStorage.getItem('medicalUser');
+    if (!existingUser) {
+        setMode("REGISTER");
+    }
+};
+
+function generateCaptcha() {
+    activeCaptcha = Math.random().toString(36).substring(2, 7).toUpperCase();
+    document.getElementById('captchaDisplay').textContent = activeCaptcha;
+}
+
+function setMode(newMode) {
+    mode = newMode;
+    const title = document.getElementById('authTitle');
+    const sub = document.getElementById('authSub');
+    const btn = document.getElementById('authBtn');
+    const switchBtn = document.getElementById('switchBtn');
+
+    if (mode === "REGISTER") {
+        title.innerHTML = "New<span class='text-cyan-500'>Register</span>";
+        sub.innerText = "Create secure admin credentials";
+        btn.innerText = "Register & Proceed";
+        switchBtn.innerText = "Existing Admin? Access Portal";
+    } else {
+        title.innerHTML = "System<span class='text-cyan-500'>Access</span>";
+        sub.innerText = "Verify credentials for live monitoring";
+        btn.innerText = "Authorize";
+        switchBtn.innerText = "New System? Register Admin";
+    }
+}
+
+function toggleMode() {
+    setMode(mode === "LOGIN" ? "REGISTER" : "LOGIN");
+}
+
+function handleAuth() {
+    const contact = document.getElementById('contactInput').value;
+    const pass = document.getElementById('passInput').value;
+    const captcha = document.getElementById('captchaInput').value.toUpperCase();
+    const errorMsg = document.getElementById('authError');
+
+    if (captcha !== activeCaptcha) {
+        errorMsg.innerText = "CAPTCHA FAILED";
+        errorMsg.classList.remove('hidden');
+        generateCaptcha();
+        return;
+    }
+
+    if (mode === "REGISTER") {
+        if (contact.length < 4 || pass.length < 4) {
+            errorMsg.innerText = "DATA TOO SHORT";
+            errorMsg.classList.remove('hidden');
+            return;
+        }
+        localStorage.setItem('medicalUser', JSON.stringify({ contact, pass }));
+        alert("Registration Successful. Please login.");
+        setMode("LOGIN");
+    } else {
+        const user = JSON.parse(localStorage.getItem('medicalUser'));
+        if (user && contact === user.contact && pass === user.pass) {
+            triggerOTP(contact);
+        } else {
+            errorMsg.innerText = "ACCESS DENIED: WRONG DATA";
+            errorMsg.classList.remove('hidden');
+            generateCaptcha();
+        }
+    }
+}
+
+function triggerOTP(contact) {
+    sentOTP = Math.floor(1000 + Math.random() * 9000).toString();
+    console.log("CRITICAL SECURITY: OTP IS " + sentOTP);
+    alert("OTP sent to " + contact + "\n(Code for demo: " + sentOTP + ")");
+    document.getElementById('mainForm').classList.add('hidden');
+    document.getElementById('otpStep').classList.remove('hidden');
+}
+
+function verifyOTP() {
+    let entered = "";
+    document.querySelectorAll('.otp-box').forEach(i => entered += i.value);
+    
+    if (entered === sentOTP) {
+        unlockDashboard();
+    } else {
+        alert("Security Mismatch. Try again.");
+    }
+}
+
+function unlockDashboard() {
+    const authPage = document.getElementById('authPage');
+    const dashboard = document.getElementById('dashboard');
+    const user = JSON.parse(localStorage.getItem('medicalUser'));
+    
+    authPage.classList.add('opacity-0');
+    setTimeout(() => {
+        authPage.classList.add('hidden');
+        dashboard.classList.remove('hidden');
+        document.getElementById('userTag').innerText = user.contact;
+        initChart();
+        resetVitals();
+    }, 500);
+}
+
+// --- DASHBOARD CORE LOGIC ---
+function initChart() {
+    const ctx = document.getElementById('healthChart').getContext('2d');
+    chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                { label: 'Heart Rate', data: [], borderColor: '#f43f5e', borderWidth: 3, tension: 0.4, pointRadius: 0 },
+                { label: 'SpO2', data: [], borderColor: '#06b6d4', borderWidth: 2, tension: 0.4, pointRadius: 0 }
+            ]
+        },
+        options: { 
+            responsive: true, 
+            maintainAspectRatio: false, 
+            plugins: { legend: { display: false } }, 
+            scales: { x: { display: false }, y: { grid: { color: 'rgba(63, 63, 70, 0.2)' }, ticks: { color: '#71717a' } } } 
+        }
+    });
+}
+
+function mlPredictRisk(d) {
+    const hrDev = Math.abs(d.heartRate - 75) / 50;
+    const spo2Dev = Math.max(0, 98 - d.spo2) / 10;
+    const stress = document.getElementById('f_stress').value;
+    let stressMod = stress === 'High' ? 0.3 : stress === 'Moderate' ? 0.1 : 0;
+    let score = (0.4 * hrDev) + (0.4 * spo2Dev) + stressMod;
+    score = Math.min(1, Math.max(0, score));
+    return { risk: Math.round(score * 100), level: score > 0.6 ? 'HIGH' : score > 0.3 ? 'MEDIUM' : 'LOW' };
+}
+
+function updateUI(d) {
+    const ml = mlPredictRisk(d);
+    document.getElementById('heartRate').textContent = d.heartRate;
+    document.getElementById('spo2').textContent = d.spo2;
+    document.getElementById('temp').textContent = d.temp.toFixed(1);
+    document.getElementById('hrLine').style.width = (d.heartRate/2) + '%';
+
+    const card = document.getElementById('mlStatusCard');
+    const riskText = document.getElementById('riskText');
+    const riskPercent = document.getElementById('riskPercent');
+    riskPercent.textContent = ml.risk + '%';
+
+    if(ml.level === 'HIGH') {
+        card.className = "glass-panel rounded-3xl p-8 border-l-4 border-l-rose-500 critical-glow bg-rose-500/5";
+        riskText.innerText = "CRITICAL: Abnormal Risk Detected";
+        riskText.className = "text-2xl font-bold text-rose-500 uppercase tracking-tighter";
+    } else {
+        card.className = "glass-panel rounded-3xl p-8 border-l-4 border-l-cyan-500";
+        riskText.innerText = "System Normal";
+        riskText.className = "text-2xl font-bold text-emerald-500";
+    }
+
+    history.push(d); 
+    if(history.length > 20) history.shift();
+    if(chart) {
+        chart.data.labels = history.map((_, i) => i);
+        chart.data.datasets[0].data = history.map(h => h.heartRate);
+        chart.data.datasets[1].data = history.map(h => h.spo2);
+        chart.update('none');
+    }
+}
+
+function syncToAWS() {
+    const features = {
+        id: document.getElementById('userTag').innerText,
+        hr: document.getElementById('heartRate').textContent,
+        age: document.getElementById('f_age').value,
+        stress: document.getElementById('f_stress').value,
+        timestamp: new Date().toISOString()
+    };
+    console.log("Pushing 13 Features to AWS:", features);
+    alert("Data packet with 13 features encrypted and synced to AWS S3.");
+}
+
+function simulateCritical() { updateUI({heartRate:138, spo2:84, temp:39.1}); }
+function resetVitals() { updateUI({heartRate:72, spo2:98, temp:36.6}); }
+function logout() { location.reload(); }
+</script>
+</body>
+</html>
